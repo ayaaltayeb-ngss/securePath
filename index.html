@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecurePath — Demo (dummy STIX)</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<style>
+  body{background:#f4f6fb;}
+  .navbar-brand{font-weight:700;letter-spacing:-.02em;}
+  .step-pill{font-size:.75rem;text-transform:uppercase;letter-spacing:.1em;font-weight:700;color:#0d6efd;}
+  .task-card{border-left:4px solid #dee2e6;transition:.15s;}
+  .task-card.p0{border-left-color:#dc3545;}
+  .task-card.p1{border-left-color:#ffc107;}
+  .task-card.p2{border-left-color:#198754;}
+  .task-card.done{opacity:.6;}
+  .task-card.done .task-title{text-decoration:line-through;}
+  .role-tag{font-size:.72rem;padding:.2rem .55rem;border-radius:999px;background:#e7f1ff;color:#0a58ca;border:1px solid #b6d4fe;}
+  .dept-tag{font-size:.72rem;padding:.2rem .55rem;border-radius:999px;background:#e8f7f0;color:#146c43;border:1px solid #a3cfbb;}
+  .mitre-chip{font-family:ui-monospace,monospace;font-size:.75rem;padding:.12rem .4rem;border-radius:.3rem;background:#f1f3f5;border:1px solid #dee2e6;color:#495057;}
+  .hidden{display:none !important;}
+  .readiness-ring{font-size:2rem;font-weight:700;}
+  .verify-ok{color:#198754;}
+  .verify-fail{color:#dc3545;}
+  .log-box{font-family:ui-monospace,monospace;font-size:.78rem;background:#0b1220;color:#c9d6ea;border-radius:.5rem;padding:.75rem;max-height:180px;overflow:auto;}
+</style>
+</head>
+<body>
+
+<nav class="navbar navbar-light bg-white border-bottom sticky-top">
+  <div class="container">
+    <span class="navbar-brand"><i class="bi bi-shield-check text-primary me-1"></i>SecurePath <span class="badge bg-primary-subtle text-primary-emphasis ms-1">demo</span></span>
+    <div class="d-flex gap-2">
+      <span class="badge bg-success-subtle text-success-emphasis align-self-center" id="engineStatus">engine: local STIX (dummy)</span>
+      <button class="btn btn-sm btn-outline-secondary" id="resetBtn"><i class="bi bi-arrow-counterclockwise"></i> Reset</button>
+      <button class="btn btn-sm btn-outline-secondary" id="toggleTeamBtn"><i class="bi bi-people"></i> Team Mode: <span id="teamState">Off</span></button>
+    </div>
+  </div>
+</nav>
+
+<div class="container py-4" style="max-width:1040px;">
+
+  <div class="d-flex gap-2 mb-4 flex-wrap" id="steps">
+    <span class="badge bg-primary" data-step="1">1. Intake</span>
+    <span class="badge bg-secondary" data-step="2">2. Risk Fingerprint</span>
+    <span class="badge bg-secondary" data-step="3">3. Action Plan</span>
+  </div>
+
+  <!-- STEP 1 -->
+  <section id="step1">
+    <div class="mb-4">
+      <div class="step-pill">Step 1 — intake</div>
+      <h3 class="mt-1">Tell us about your product</h3>
+      <p class="text-muted mb-0">Dummy STIX data is used for the demo. No backend needed.</p>
+    </div>
+
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <h6 class="mb-2"><i class="bi bi-upload me-1"></i>Upload artifacts <span class="badge bg-success-subtle text-success-emphasis">simulated</span></h6>
+        <p class="text-muted small mb-2">Pick any files — names are parsed locally into inferred components.</p>
+        <input class="form-control" type="file" id="artifactInput" multiple>
+        <div class="mt-2 d-flex flex-wrap gap-2" id="artifactChips"></div>
+      </div>
+    </div>
+
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <h6 class="mb-3">Or answer these quick questions</h6>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label small text-muted">Product type</label>
+            <select class="form-select" id="qType">
+              <option value="web">Web App</option>
+              <option value="api">API / Backend</option>
+              <option value="mobile">Mobile App</option>
+              <option value="saas">SaaS Platform</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small text-muted">Hosting</label>
+            <select class="form-select" id="qHosting">
+              <option value="cloud">Cloud</option>
+              <option value="vps">VPS / self-managed</option>
+              <option value="shared">Shared hosting</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small text-muted">Payments</label>
+            <select class="form-select" id="qPayments">
+              <option value="no">No</option>
+              <option value="yes">Yes</option>
+            </select>
+          </div>
+        </div>
+        <div class="row g-2 mt-3" id="featureChecks">
+          <div class="col-md-4"><div class="form-check border rounded p-2 ps-4"><input class="form-check-input" type="checkbox" id="cUploads" value="uploads"><label class="form-check-label" for="cUploads">File uploads</label></div></div>
+          <div class="col-md-4"><div class="form-check border rounded p-2 ps-4"><input class="form-check-input" type="checkbox" id="cAdmin" value="admin"><label class="form-check-label" for="cAdmin">Admin dashboard</label></div></div>
+          <div class="col-md-4"><div class="form-check border rounded p-2 ps-4"><input class="form-check-input" type="checkbox" id="cAuth" value="auth"><label class="form-check-label" for="cAuth">User login</label></div></div>
+          <div class="col-md-4"><div class="form-check border rounded p-2 ps-4"><input class="form-check-input" type="checkbox" id="cAI" value="ai"><label class="form-check-label" for="cAI">AI features</label></div></div>
+          <div class="col-md-4"><div class="form-check border rounded p-2 ps-4"><input class="form-check-input" type="checkbox" id="cDB" value="database"><label class="form-check-label" for="cDB">Database</label></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card shadow-sm mb-3 border-success">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="mb-1">Team structure <span class="badge bg-success-subtle text-success-emphasis">Optional</span></h6>
+            <p class="text-muted small mb-0">Off by default. Enable to group the plan by real departments.</p>
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="teamToggle">
+          </div>
+        </div>
+        <div id="deptInputs" class="mt-3 hidden">
+          <label class="form-label small text-muted">Departments / teams</label>
+          <div class="d-flex flex-wrap gap-2 mb-2" id="deptList"></div>
+          <div class="input-group">
+            <input type="text" class="form-control" id="deptInput" placeholder="e.g. Backend, DevOps, Product">
+            <button class="btn btn-outline-success" id="addDeptBtn">Add</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-grid">
+      <button class="btn btn-primary btn-lg" id="analyzeBtn"><i class="bi bi-lightning-charge me-1"></i> Analyze my product</button>
+    </div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section id="step2" class="hidden">
+    <div class="mb-4">
+      <div class="step-pill">Step 2 — risk fingerprint</div>
+      <h3 class="mt-1">Inferred profile</h3>
+    </div>
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <div class="d-flex flex-wrap gap-2" id="fingerprintChips"></div>
+        <hr>
+        <div class="row text-center" id="statRow"></div>
+      </div>
+    </div>
+    <div class="alert alert-info d-flex align-items-start">
+      <i class="bi bi-info-circle me-2 mt-1"></i>
+      <div>
+        Inferred components are traversed against a local dummy STIX graph
+        (Technique → Tactic, Technique → Mitigation). Tasks are generated from that graph.
+      </div>
+    </div>
+    <div class="d-flex justify-content-between">
+      <button class="btn btn-outline-secondary" id="backTo1"><i class="bi bi-arrow-left"></i> Back</button>
+      <button class="btn btn-primary" id="toPlanBtn">Generate action plan <i class="bi bi-arrow-right"></i></button>
+    </div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section id="step3" class="hidden">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+      <div>
+        <div class="step-pill">Step 3 — action plan</div>
+        <h3 class="mt-1 mb-0">Fix what matters first</h3>
+      </div>
+      <div class="text-center">
+        <div class="readiness-ring text-primary" id="readiness">0%</div>
+        <div class="small text-muted">Readiness</div>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 mb-3 flex-wrap" id="filterBar">
+      <button class="btn btn-sm btn-outline-dark active" data-filter="all">All</button>
+      <button class="btn btn-sm btn-outline-danger" data-filter="p0">P0 — Before launch</button>
+      <button class="btn btn-sm btn-outline-warning" data-filter="p1">P1 — Next 2 weeks</button>
+      <button class="btn btn-sm btn-outline-success" data-filter="p2">P2 — Scale & mature</button>
+    </div>
+
+    <div id="planContainer"></div>
+
+    <div class="d-flex justify-content-between mt-4">
+      <button class="btn btn-outline-secondary" id="backTo2"><i class="bi bi-arrow-left"></i> Back</button>
+      <button class="btn btn-outline-primary" id="exportBtn"><i class="bi bi-download"></i> Export plan (JSON)</button>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+/* ==================================================================
+   DUMMY STIX GRAPH (in-browser, no backend)
+   A tiny subset of MITRE ATT&CK relationships:
+   technique -> tactic, technique -> mitigation
+================================================================== */
+const STIX = {
+  techniques: {
+    T1552: { name:'Unsecured Credentials', tactic:'Credential Access', mitigations:['M1041','M1013'] },
+    T1110: { name:'Brute Force', tactic:'Credential Access', mitigations:['M1036','M1032'] },
+    T1190: { name:'Exploit Public-Facing Application', tactic:'Initial Access', mitigations:['M1051','M1030'] },
+    T1078: { name:'Valid Accounts', tactic:'Defense Evasion', mitigations:['M1026','M1017'] },
+    T1059: { name:'Command and Scripting Interpreter', tactic:'Execution', mitigations:['M1026','M1038'] },
+    T1098: { name:'Account Manipulation', tactic:'Persistence', mitigations:['M1032','M1026'] },
+    T1565: { name:'Data Manipulation', tactic:'Impact', mitigations:['M1041','M1022'] },
+    T1195: { name:'Supply Chain Compromise', tactic:'Initial Access', mitigations:['M1016','M1030'] },
+    T1490: { name:'Inhibit System Recovery', tactic:'Impact', mitigations:['M1022','M1053'] },
+    T1040: { name:'Network Sniffing', tactic:'Credential Access', mitigations:['M1041','M1030'] },
+    T1550: { name:'Use Alternate Authentication Material', tactic:'Defense Evasion', mitigations:['M1032','M1026'] }
+  },
+  mitigations: {
+    M1041: { name:'Encrypt Sensitive Information' },
+    M1013: { name:'Application Developer Guidance' },
+    M1036: { name:'Account Use Policies' },
+    M1032: { name:'Multi-factor Authentication' },
+    M1051: { name:'Update Software' },
+    M1030: { name:'Network Segmentation' },
+    M1026: { name:'Privileged Account Management' },
+    M1017: { name:'User Training' },
+    M1038: { name:'Execution Prevention' },
+    M1022: { name:'Restrict File and Directory Permissions' },
+    M1016: { name:'Vulnerability Scanning' },
+    M1053: { name:'Data Backup' }
+  }
+};
+
+/* ==================================================================
+   COMPONENT -> TECHNIQUE MAP (the "inference" layer)
+================================================================== */
+const COMPONENT_RULES = [
+  { when: p=>p.features.includes('database') || p.features.includes('payments'),
+    techniques:['T1552'], prio:'p0', role:'Backend', dept:'Backend',
+    title:'Move DB & payment keys out of .env into a secret manager',
+    verification:'grep -r "sk_live_" . | wc -l' },
+  { when: p=>p.features.includes('auth') || p.features.includes('admin'),
+    techniques:['T1110'], prio:'p0', role:'DevOps', dept:'DevOps',
+    title:'Rate-limit login and enforce MFA on admin accounts',
+    verification:'curl -s -o /dev/null -w "%{http_code}" -X POST /login' },
+  { when: p=>p.features.includes('uploads'),
+    techniques:['T1190'], prio:'p0', role:'Backend', dept:'Backend',
+    title:'Validate uploads (type, size) and isolate storage from the app server',
+    verification:'find ./uploads -type f -name "*.php" | wc -l' },
+  { when: p=>p.type==='web' || p.type==='saas' || p.type==='api',
+    techniques:['T1040'], prio:'p0', role:'DevOps', dept:'DevOps',
+    title:'Enforce HTTPS + HSTS and secure cookie flags',
+    verification:'curl -sI https://localhost | grep -i strict-transport' },
+  { when: p=>p.features.includes('database'),
+    techniques:['T1078'], prio:'p1', role:'Backend', dept:'Backend',
+    title:'Least-privilege DB user for the app (no admin creds in runtime)',
+    verification:'psql -c "\\du" | grep -i superuser | wc -l' },
+  { when: p=>p.features.includes('ai'),
+    techniques:['T1059'], prio:'p1', role:'Backend', dept:'Backend',
+    title:'Sanitize AI prompts & restrict tool/function access',
+    verification:'grep -r "eval(" ./ai | wc -l' },
+  { when: p=>p.features.includes('admin'),
+    techniques:['T1098'], prio:'p1', role:'Founder', dept:'Product',
+    title:'Add audit logging for admin and privilege changes',
+    verification:'grep -r "audit_log" ./src | wc -l' },
+  { when: p=>p.features.includes('payments'),
+    techniques:['T1565'], prio:'p1', role:'Backend', dept:'Backend',
+    title:'Verify payment webhooks (signature + replay protection)',
+    verification:'grep -r "verify_webhook" ./src | wc -l' },
+  { when: p=>true,
+    techniques:['T1195'], prio:'p1', role:'DevOps', dept:'DevOps',
+    title:'Set up automated dependency scanning in CI',
+    verification:'test -f .github/workflows/dependabot.yml' },
+  { when: p=>p.features.includes('auth') || p.features.includes('admin'),
+    techniques:['T1078','T1098'], prio:'p2', role:'Founder', dept:'Security',
+    title:'Add alerting on repeated auth failures and new admin creation',
+    verification:'grep -r "alert(" ./monitoring | wc -l' },
+  { when: p=>p.hosting!=='shared',
+    techniques:['T1490'], prio:'p2', role:'Founder', dept:'Operations',
+    title:'Document incident response & backup restore drill',
+    verification:'test -f docs/incident-response.md' },
+  { when: p=>p.features.includes('payments') || p.features.includes('ai'),
+    techniques:['T1550'], prio:'p2', role:'Founder', dept:'Product',
+    title:'Review third-party integrations and their scopes',
+    verification:'test -f docs/integrations.md' }
+];
+
+/* ==================================================================
+   STATE
+================================================================== */
+const state = {
+  profile: { type:null, features:[], hosting:'cloud', teamMode:false, departments:[], artifacts:[] },
+  tasks: [],
+  done: {}
+};
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+/* ---------- NAV ---------- */
+function go(step){
+  ['step1','step2','step3'].forEach((id,i)=> $('#'+id).classList.toggle('hidden', i+1!==step));
+  $$('#steps .badge').forEach(b=>{
+    const s = +b.dataset.step;
+    b.className = 'badge ' + (s===step?'bg-primary':s<step?'bg-success':'bg-secondary');
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ---------- TEAM MODE ---------- */
+$('#teamToggle').addEventListener('change', e=>{
+  state.profile.teamMode = e.target.checked;
+  $('#teamState').textContent = e.target.checked ? 'On' : 'Off';
+  $('#deptInputs').classList.toggle('hidden', !e.target.checked);
+  if(e.target.checked && state.profile.departments.length===0){
+    ['Backend','DevOps','Product','Founder'].forEach(addDept);
+  }
+});
+$('#toggleTeamBtn').addEventListener('click', ()=>$('#teamToggle').click());
+function addDept(name){
+  name = name.trim();
+  if(!name || state.profile.departments.includes(name)) return;
+  state.profile.departments.push(name); renderDepts();
+}
+function removeDept(name){ state.profile.departments = state.profile.departments.filter(d=>d!==name); renderDepts(); }
+function renderDepts(){
+  const list = $('#deptList'); list.innerHTML='';
+  state.profile.departments.forEach(d=>{
+    const el = document.createElement('span'); el.className='dept-tag';
+    el.innerHTML = `${d} <i class="bi bi-x ms-1" role="button"></i>`;
+    el.querySelector('i').onclick = ()=>removeDept(d);
+    list.appendChild(el);
+  });
+}
+$('#addDeptBtn').addEventListener('click', ()=>{ addDept($('#deptInput').value); $('#deptInput').value=''; });
+$('#deptInput').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); $('#addDeptBtn').click(); } });
+
+/* ---------- ARTIFACTS (simulated) ---------- */
+const parsedArtifacts = {};
+$('#artifactInput').addEventListener('change', e=>{
+  [...e.target.files].forEach(f=>{ parsedArtifacts[f.name] = true; renderArtifactChips(); });
+});
+function renderArtifactChips(){
+  const wrap = $('#artifactChips'); wrap.innerHTML='';
+  Object.keys(parsedArtifacts).forEach(name=>{
+    const s = document.createElement('span');
+    s.className = 'badge bg-secondary-subtle text-secondary-emphasis';
+    s.innerHTML = `<i class="bi bi-file-earmark-text me-1"></i>${name}`;
+    wrap.appendChild(s);
+  });
+}
+
+/* ---------- ANALYZE (local graph traversal) ---------- */
+$('#analyzeBtn').addEventListener('click', ()=>{
+  const p = state.profile;
+  p.type = $('#qType').value;
+  p.hosting = $('#qHosting').value;
+  p.features = $$('#featureChecks .form-check-input:checked').map(c=>c.value);
+  if($('#qPayments').value==='yes' && !p.features.includes('payments')) p.features.push('payments');
+
+  // artifact inference (dummy: name -> feature)
+  Object.keys(parsedArtifacts).forEach(name=>{
+    const n = name.toLowerCase();
+    if(n.includes('docker')) p.features.push('database');
+    if(n.includes('env')) p.features.push('auth');
+    if(n.includes('openapi')) p.features.push('api');
+    if(n.includes('package')) p.features.push('auth');
+  });
+  p.features = [...new Set(p.features)];
+
+  // graph traversal: rule -> technique -> mitigation
+  state.tasks = [];
+  COMPONENT_RULES.forEach((r, i)=>{
+    if(!r.when(p)) return;
+    const tech = STIX.techniques[r.techniques[0]];
+    const mit = tech ? STIX.mitigations[tech.mitigations[0]] : null;
+    state.tasks.push({
+      id: 't' + i,
+      prio: r.prio,
+      title: r.title,
+      role: r.role,
+      dept: r.dept,
+      technique_id: r.techniques[0],
+      technique_name: tech ? tech.name : '—',
+      tactic: tech ? tech.tactic : '—',
+      mitigation_id: tech ? tech.mitigations[0] : null,
+      mitigation_name: mit ? mit.name : null,
+      verification: r.verification
+    });
+  });
+  state.done = {};
+  renderFingerprint();
+  go(2);
+});
+
+/* ---------- FINGERPRINT ---------- */
+function renderFingerprint(){
+  const p = state.profile;
+  const chips = [];
+  chips.push({label:`Product: ${p.type}`, cls:'bg-primary-subtle text-primary-emphasis'});
+  p.features.forEach(f=>chips.push({label:f, cls:'bg-danger-subtle text-danger-emphasis'}));
+  chips.push({label:`Hosting: ${p.hosting}`, cls:'bg-secondary-subtle text-secondary-emphasis'});
+  Object.keys(parsedArtifacts).forEach(n=>chips.push({label:`artifact: ${n}`, cls:'bg-info-subtle text-info-emphasis'}));
+  if(p.teamMode) chips.push({label:`Team Mode: ${p.departments.length} departments`, cls:'bg-success-subtle text-success-emphasis'});
+
+  const wrap = $('#fingerprintChips'); wrap.innerHTML='';
+  chips.forEach(c=>{
+    const s = document.createElement('span'); s.className = `badge ${c.cls} px-3 py-2`; s.textContent = c.label; wrap.appendChild(s);
+  });
+
+  const p0 = state.tasks.filter(t=>t.prio==='p0').length;
+  const p1 = state.tasks.filter(t=>t.prio==='p1').length;
+  const p2 = state.tasks.filter(t=>t.prio==='p2').length;
+  $('#statRow').innerHTML = `
+    <div class="col"><div class="h4 text-danger mb-0">${p0}</div><div class="small text-muted">P0 before launch</div></div>
+    <div class="col"><div class="h4 text-warning mb-0">${p1}</div><div class="small text-muted">P1 next 2 weeks</div></div>
+    <div class="col"><div class="h4 text-success mb-0">${p2}</div><div class="small text-muted">P2 scale & mature</div></div>
+    <div class="col"><div class="h4 text-primary mb-0">${state.tasks.length}</div><div class="small text-muted">Total tasks</div></div>
+  `;
+}
+$('#backTo1').addEventListener('click', ()=>go(1));
+$('#toPlanBtn').addEventListener('click', ()=>{ renderPlan(); go(3); });
+$('#backTo2').addEventListener('click', ()=>{ renderFingerprint(); go(2); });
+
+/* ---------- PLAN ---------- */
+let currentFilter = 'all';
+$$('#filterBar button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    $$('#filterBar button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active'); currentFilter = b.dataset.filter; renderPlan();
+  });
+});
+
+function renderPlan(){
+  const container = $('#planContainer'); container.innerHTML='';
+  let tasks = state.tasks;
+  if(currentFilter!=='all') tasks = tasks.filter(t=>t.prio===currentFilter);
+
+  if(state.profile.teamMode){
+    const groups = {};
+    tasks.forEach(t=>{
+      const dept = state.profile.departments.includes(t.dept) ? t.dept : 'Unassigned';
+      (groups[dept]=groups[dept]||[]).push(t);
+    });
+    Object.keys(groups).sort().forEach(dept=>{
+      const h = document.createElement('h6');
+      h.className='mt-4 mb-2 text-success-emphasis';
+      h.innerHTML = `<i class="bi bi-diagram-3 me-1"></i>${dept} <span class="text-muted small">(${groups[dept].length})</span>`;
+      container.appendChild(h);
+      groups[dept].forEach(t=>container.appendChild(taskCard(t)));
+    });
+  }else{
+    tasks.forEach(t=>container.appendChild(taskCard(t)));
+  }
+  if(tasks.length===0) container.innerHTML='<div class="alert alert-light border text-center text-muted">No tasks in this filter.</div>';
+  updateReadiness();
+}
+
+function taskCard(t){
+  const done = !!state.done[t.id];
+  const card = document.createElement('div');
+  card.className = `card shadow-sm mb-2 task-card ${t.prio} ${done?'done':''}`;
+  card.innerHTML = `
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-start gap-3">
+        <div class="d-flex align-items-start gap-3">
+          <input class="form-check-input mt-1" type="checkbox" ${done?'checked':''}>
+          <div>
+            <div class="task-title fw-semibold">${t.title}</div>
+            <div class="mt-1 d-flex flex-wrap gap-2 align-items-center">
+              <span class="badge ${t.prio==='p0'?'bg-danger':t.prio==='p1'?'bg-warning text-dark':'bg-success'}">${t.prio.toUpperCase()}</span>
+              <span class="role-tag"><i class="bi bi-person me-1"></i>${t.role}</span>
+              ${state.profile.teamMode ? `<span class="dept-tag"><i class="bi bi-diagram-3 me-1"></i>${t.dept}</span>`:''}
+              <span class="mitre-chip" title="${t.technique_name}">${t.technique_id}</span>
+              ${t.mitigation_id ? `<span class="mitre-chip" title="${t.mitigation_name}">${t.mitigation_id}</span>`:''}
+            </div>
+          </div>
+        </div>
+        <div class="d-flex flex-column gap-1">
+          <button class="btn btn-sm btn-outline-secondary why-btn"><i class="bi bi-diagram-2"></i> Why?</button>
+          <button class="btn btn-sm btn-outline-primary verify-btn"><i class="bi bi-play-circle"></i> Verify</button>
+        </div>
+      </div>
+      <div class="mt-2 why-box hidden"></div>
+      <div class="mt-2 verify-box hidden"></div>
+    </div>
+  `;
+
+  card.querySelector('input').addEventListener('change', e=>{
+    state.done[t.id] = e.target.checked;
+    card.classList.toggle('done', e.target.checked);
+    updateReadiness();
+  });
+
+  card.querySelector('.why-btn').addEventListener('click', ()=>{
+    const box = card.querySelector('.why-box');
+    box.classList.toggle('hidden');
+    if(!box.innerHTML){
+      box.innerHTML = `
+        <div class="border rounded p-2 small bg-light">
+          <div><strong>Technique:</strong> ${t.technique_name} <span class="mitre-chip">${t.technique_id}</span></div>
+          <div><strong>Tactic:</strong> ${t.tactic}</div>
+          <div><strong>Mitigation:</strong> ${t.mitigation_name||'—'} ${t.mitigation_id?`<span class="mitre-chip">${t.mitigation_id}</span>`:''}</div>
+        </div>`;
+    }
+  });
+
+  card.querySelector('.verify-btn').addEventListener('click', ()=>{
+    const box = card.querySelector('.verify-box');
+    box.classList.remove('hidden');
+    box.innerHTML = '<div class="log-box">running dummy verification…</div>';
+    setTimeout(()=>{
+      const ok = Math.random() > 0.4; // dummy: random pass/fail
+      box.innerHTML = `
+        <div class="log-box">
+          <div class="${ok?'verify-ok':'verify-fail'}">${ok?'✔ PASS':'✘ FAIL'} — exit ${ok?0:1}</div>
+          <div class="mt-1">$ ${t.verification}</div>
+          <div class="mt-1">${ok?'check passed (dummy output)':'check failed — fix required (dummy output)'}</div>
+        </div>`;
+      if(ok){
+        state.done[t.id] = true;
+        card.querySelector('input').checked = true;
+        card.classList.add('done');
+        updateReadiness();
+      }
+    }, 600);
+  });
+
+  return card;
+}
+
+function updateReadiness(){
+  const total = state.tasks.length || 1;
+  const done = state.tasks.filter(t=>state.done[t.id]).length;
+  $('#readiness').textContent = Math.round((done/total)*100) + '%';
+}
+
+/* ---------- EXPORT ---------- */
+$('#exportBtn').addEventListener('click', ()=>{
+  const data = {
+    generatedAt: new Date().toISOString(),
+    profile: state.profile,
+    artifacts: Object.keys(parsedArtifacts),
+    readiness: Math.round((state.tasks.filter(t=>state.done[t.id]).length/(state.tasks.length||1))*100),
+    tasks: state.tasks.map(t=>({...t, done: !!state.done[t.id]}))
+  };
+  const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'securepath-plan.json'; a.click();
+});
+
+/* ---------- RESET ---------- */
+$('#resetBtn').addEventListener('click', ()=>{ if(confirm('Reset everything?')) location.reload(); });
+</script>
+</body>
+</html>
